@@ -1,0 +1,27 @@
+# Machine-specific pairing data and logs
+*.key
+*.cer
+*.crt
+*.pfx
+*.p12
+*.pem
+Mac-Pair/
+status.txt
+timing.txt
+Mac-IP.txt
+startup-before-*.txt
+*.log
+*.pid
+.env*
+.DS_Store
+desktop.ini
+# Local builds
+dist/
+out/
+*.zip
+*.exe
+*.dylib
+*.o
+/ShuangMai12
+/shuangmai
+/ringtest
