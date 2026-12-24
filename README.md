@@ -1,44 +1,54 @@
 # 双麦 · DualMic
 
-**简体中文** · [English guide](docs/EN.md) · [Install with an agent](docs/EN.md#install-with-an-agent)
+**一支麦克风，两台电脑按需收音。** 麦克风插在 Windows，Mac 上的应用读取 BlackHole 2ch 时，双麦才启动 Windows 麦克风。最后一个使用它的应用释放输入后，双麦停止传音、释放麦克风。两边也可以同时听写。
 
-Share one microphone between a Windows PC and an Apple silicon Mac on your local network. Both apps can listen at the same time.
+**One microphone, two computers.** Your Mac requests audio from Windows only while an app is using the BlackHole 2ch input. The sender releases the mic after the last reader stops.
 
-**把一支麦克风插在 Windows 上，让同一局域网里的 Mac 同时收音。** 两边的 AI、听写和会议软件各自选择输入设备。想对哪一台说话，就在那台电脑上打开收音。不用移动鼠标到另一块屏幕，也不用来回切换麦克风。
+[中文手动安装](docs/INSTALL.md) · [English guide](docs/EN.md) · [Agent 一键部署](AGENTS.md) · [Build & test](docs/BUILD.md) · [Release v1.3.1](https://github.com/unefoiss/DualMic/releases/tag/v1.3.1)
 
-[下载 1.2.0](https://github.com/unefoiss/DualMic/releases/tag/v1.2.0) · [手动安装](docs/INSTALL.md) · [让 Agent 部署](AGENTS.md) · [源码构建和测试](docs/BUILD.md) · [故障排查](docs/INSTALL.md#排查问题)
+## 下载 / Downloads
 
-```text
-USB 或无线麦克风接收器
-        │
-    Windows ──────────────────► Windows 上的 AI（实体麦克风）
-        │
-        └── 局域网加密传输 ──► Mac 的 BlackHole 2ch ──► Mac 上的 AI
-```
-
-| 在哪台电脑上 | 要下载的文件 | 首次运行 |
+| 设备 / Platform | 安装包 / ZIP | 用途 / Role |
 | --- | --- | --- |
-| Windows 11 x64 | [Windows 安装包](https://github.com/unefoiss/DualMic/releases/download/v1.2.0/DualMic-1.2.0-Windows-x64.zip) | 完整解压，双击 `install.cmd`，生成专属的 `Mac-Pair` |
-| Apple 芯片 Mac | [Mac 安装包](https://github.com/unefoiss/DualMic/releases/download/v1.2.0/DualMic-1.2.0-Mac-arm64.zip) | 先装 [BlackHole 2ch](https://existential.audio/blackhole/)，把 `Mac-Pair` 放到 `install.command` 旁，再双击该脚本 |
+| Windows 11 x64 | [Windows 1.3.1](https://github.com/unefoiss/DualMic/releases/download/v1.3.1/DualMic-1.3.1-Windows-x64.zip) | 发送端 · Sender |
+| Apple silicon · macOS 14.2+ | [Mac 1.3](https://github.com/unefoiss/DualMic/releases/download/v1.3.1/DualMic-1.3-Mac-arm64.zip) | 接收端 · Receiver |
 
-[下载 SHA-256 校验值](https://github.com/unefoiss/DualMic/releases/download/v1.2.0/SHA256SUMS.txt)。Release 里的两个安装包都不需要 Python、Go 或编译器。GitHub 的 Source code 供开发者使用。
+[SHA-256 校验文件 / Checksums](https://github.com/unefoiss/DualMic/releases/download/v1.3.1/SHA256SUMS.txt) · [BlackHole 2ch 驱动 / Driver](https://existential.audio/blackhole/)
 
-## 给 Agent 的一句话
+**Windows 1.3.1 搭配 Mac 1.3。** Mac 已装 1.3 的用户只需升级 Windows。1.2 与 1.3 协议不互通。安装包不需要 Python 或开发工具，程序菜单为中文。
 
-将下面这段分别发给 Windows 和 Mac 上能操作本机的 Agent，先 Windows 后 Mac。详细步骤见 [AGENTS.md](AGENTS.md)。
+### 第一次使用 / First installation
 
-> 请按 https://github.com/unefoiss/DualMic/blob/v1.2.0/AGENTS.md 在这台电脑部署双麦 1.2.0。先识别系统和已有安装，核对发布包 SHA-256，保留已有配对，配置登录自启并检查连接。不要上传密钥或修改默认扬声器。需要我转交配对文件、确认驱动许可或系统授权时，请明确告诉我该做哪一步。
+1. Windows 解压后运行 `install.cmd`，只把新生成的 **Mac-Pair** 文件夹私下复制到自己的 Mac。
+2. Mac 装好 BlackHole 2ch，把 Mac-Pair 放在解压出的 `install.command` 旁边，双击该脚本。
+3. 在 Mac 的 AI 中选 BlackHole 2ch 输入，Windows 的 AI 选实体麦克风。**关闭系统输入电平页面**，日常只点 AI 自己的收音按钮。
 
-## 使用边界
+On Windows, extract the ZIP and run `install.cmd`. Transfer only **Mac-Pair** privately. On Mac, install BlackHole 2ch, place Mac-Pair next to `install.command` and run it. Select BlackHole 2ch as your app's input, keep the usual speakers and close the system input meter.
 
-- 单向传输，Windows 发送，Mac 接收。仅支持一对设备。Windows 休眠或退出双麦后，Mac 无法继续使用这支麦克风。
-- 支持网线、Wi-Fi 和热点。使用私有 IPv4，设备须能互访。自动发现失败时，可在 Windows 托盘手填 Mac 地址。
-- 双端 1.2 使用 10 毫秒音频帧，兼容旧协议时为 20 毫秒。帧长和网络回执都不能代表实际收音延迟。
-- **连接期间双麦持续传音**，即使 AI 暂停听写。双麦不保存录音，应用收到的声音由该应用自行处理。需要隐私时请硬件静音或退出发送端。
-- 配对采用 TLS 1.3 双向证书验证。请勿公开 `Mac-Pair`、`me.key`、证书、日志或安装后的目录。报告问题时只贴脱敏的版本、现象和计数。
+### 已有安装 / Upgrade
 
-## 致谢和许可
+- **两端 1.2**　先在 Mac 运行 `upgrade.command`，再在 Windows 运行 `upgrade.cmd`。中间短暂断开是正常现象。保留现有配对。
+- **Mac 1.3 + Windows 1.3**　只运行 Windows 的 `upgrade.cmd`。已装 1.3.1 则跳过。
+- **Already paired?** Upgrade the Mac first if it is still on 1.2. Then run `upgrade.cmd` on Windows. Keep Mac 1.3. Never regenerate a working pair.
 
-局域网实时音频共享的思路参考了 [SonoBus](https://github.com/sonosaurus/sonobus)。双麦独立实现采集、传输与播放，未引入 SonoBus 源码，与其协议不互通。Mac 音频模块延续了本项目早期本地修复版的环形缓冲和持续播放设计。
+### 交给 Agent / Delegate to an agent
 
-本项目原创代码使用 [MIT License](LICENSE)。[BlackHole](https://github.com/ExistentialAudio/BlackHole) 是独立安装的虚拟音频驱动，不随包分发。Go、systray、purego、x/sys 和 dbus 等依赖的许可见 [licenses](licenses/)。
+把下面一段发给各自电脑上的 Agent。全新安装先 Windows，旧版升级先 Mac。
+
+> 请按 https://github.com/unefoiss/DualMic/blob/v1.3.1/AGENTS.md 在本机部署双麦。识别已有版本和角色，核对 SHA-256，保留配对及当前声音输出。空闲、开麦、关麦都要验证。不要显示或上传密钥。需要我转交 Mac-Pair、同意驱动许可或处理系统权限时告诉我。
+
+> Follow https://github.com/unefoiss/DualMic/blob/v1.3.1/AGENTS.md on this computer. Detect its role and version, verify checksums, preserve pairing and speakers, then test idle, capture and release. Never show or upload keys. Leave private file transfer, license acceptance and OS consent to me.
+
+## 使用与隐私 / Behavior and privacy
+
+- Windows 右键蓝色麦克风图标，调节发往 Mac 的音量。默认 **+9 dB**，可选原声、+6、+9 或 +12 dB。本机音量不变。图标固定，悬停查看状态。
+- 空闲时保留加密控制连接，不预录。点击后硬件唤醒需要时间。采集前说出的内容无法补录。10 ms 是分帧长度，不代表端到端延迟。
+- 只要应用持有输入流，哪怕界面静音，也可能继续传音。系统输入电平表、浏览器和会议软件也可能触发。需要确保静音时请按硬件静音或退出发送端。
+- The trigger is an **active input stream**. A muted app or the system meter can keep that stream open. No audio pre-roll or recording files. Hardware wake-up takes time. Network receipts are not end-to-end latency.
+- TLS 1.3 双向验证，支持有线、Wi-Fi、热点和手动 IP。不要公开 Mac-Pair、证书或运行目录。安装包未做 Windows 商业签名或 Apple 公证。
+
+## 源码与致谢 / Source and credits
+
+本版源码在 [core/](core/)，由 [build.py](build.py) 构建。仓库根目录的 Go 文件、[native/](native/) 和 [pair/](pair/) 是 1.2 历史实现，不用于本次构建。Current builds use the C sources under **core/**. The older Go implementation remains available for reference.
+
+[MIT License](LICENSE) · 本项目的局域网传音思路受 [SonoBus](https://github.com/sonosaurus/sonobus) 启发，独立实现，协议不互通。受益于早期 Mac 本地修复版的环形缓冲设计。Mbed TLS 3.6.8 按 [Apache 2.0](core/MbedTLS-LICENSE.txt) 使用。[BlackHole](https://github.com/ExistentialAudio/BlackHole) 由用户单独安装。

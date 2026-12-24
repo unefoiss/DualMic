@@ -1,70 +1,104 @@
-# 双麦 DualMic 1.2 · 让 Agent 一键部署
+# DualMic 一键部署 · Agent deployment
 
-[English instructions and agent prompt](docs/EN.md#install-with-an-agent) · Use only the command block for the current OS. Preserve existing pairing data and verify release checksums.
+[中文说明](docs/INSTALL.md) · [English](docs/EN.md) · [v1.3.1](https://github.com/unefoiss/DualMic/releases/tag/v1.3.1)
 
-把 README 里的提示词分别交给两台电脑上的本地 Agent，先执行 Windows 部分，再执行 Mac 部分。这里的「一键」指每台电脑一次部署请求。没有经过授权的跨机文件通道时，配对文件需要用户自己转交。驱动许可和系统授权仍由用户处理。
+仅在用户明确请求安装或升级时运行。每台电脑各执行自己对应的部分。Do not install merely because this file is present. Run only the block for the current machine after the user has requested deployment.
 
-## 部署前
+**角色与顺序 / Order**
 
-1. 仅在用户明确要求安装时执行。识别系统架构。支持 Windows x64 发送、Apple Silicon Mac 接收。不要调换角色。若两端已经正常运行 1.2，只检查状态。
-2. 先说明会增加本用户登录项，如何停用见 [手动说明](docs/INSTALL.md)。检查 Windows 的 `%LOCALAPPDATA%\ShuangMai`、旧目录 `D:\Programs\ShuangMai` 和登录项 ShuangMai，Mac 的 `~/Library/Application Support/ShuangMai` 和双麦 LaunchAgent。已有配对不可重建或覆盖。旧版只在用户要求升级并符合旧目录条件时走 legacy-update 脚本。
-3. 从固定发布页 https://github.com/unefoiss/DualMic/releases/tag/v1.2.0 获取安装包与 SHA256SUMS.txt。下面的命令在空工作目录执行。校验不通过、系统安全拦截、已有端口冲突时停止该步，报告具体问题。不要关闭安全检查、修改系统代理或开放公网端口。
+| 当前环境 / State | 操作 / Action |
+| --- | --- |
+| 全新 / Fresh | Windows 1.3.1 → 私下转交 Mac-Pair / private transfer → Mac 1.3 |
+| 双端 1.2 / Both 1.2 | Mac 1.3 → Windows 1.3.1. 旧协议不能混用 / Temporary disconnect expected |
+| Mac 已装 1.3 / Mac already 1.3 | Skip the Mac installer. Windows 1.3 → 1.3.1 only |
+| 两端已是目标版本 / Up to date | 只验收，勿重装 / Verify only |
 
-## Windows 首次部署
+### 操作边界 / Before running
 
-PowerShell，普通用户。确认正在使用的 USB 或无线麦克风有系统电平。下面脚本只安装在当前用户目录。
+- 先告知用户安装会注册本用户登录项。Windows 托盘可关闭自启并退出，Mac 使用 stop.command。升级包可从 rollback 脚本恢复上版。Explain sign-in startup and the stop or rollback options first.
+- 配对只生成一次。勿在聊天或日志中打印密钥，不上传 Mac-Pair、个人证书、运行目录或原始日志。Preserve keys. Never read them into chat, publish them or send them through untrusted channels.
+- 遇到重名目录、混合安装、校验失败、驱动缺失或系统拦截先核对。不要绕过系统安全检查、调整代理或开放公网端口。Leave driver licenses and OS approvals to the user. No firewall, proxy or security-policy changes.
+- 使用新的本地工作目录。Windows 必须为 x64，Mac 需要 Apple 芯片、macOS 14.2+ 及 [BlackHole 2ch](https://existential.audio/blackhole/)。软件没有商业签名或 Apple 公证。Use a clean staging folder outside the installed program and Git checkout.
+
+## Windows · PowerShell
+
+检查任务栏状态、登录项及目录。当前程序已经是 1.3.1 时只验收。仅在一个标准配对目录存在时运行升级。脚本使用校验过的文件比较版本，避免把 1.3 当成 1.3.1。
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$root = 'https://github.com/unefoiss/DualMic/releases/download/v1.2.0'
-$name = 'DualMic-1.2.0-Windows-x64'
-if ((Test-Path "$env:LOCALAPPDATA\ShuangMai") -or (Test-Path 'D:\Programs\ShuangMai')) { throw '已有安装，请先检查版本' }
-Invoke-WebRequest "$root/SHA256SUMS.txt" -OutFile SHA256SUMS.txt
-Invoke-WebRequest "$root/$name.zip" -OutFile "$name.zip"
+if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Use x64 PowerShell on Windows x64' }
+$root = 'https://github.com/unefoiss/DualMic/releases/download/v1.3.1'
+$name = 'DualMic-1.3.1-Windows-x64'
+$stage = Join-Path $env:TEMP ('DualMic-' + [guid]::NewGuid())
+New-Item -ItemType Directory $stage | Out-Null
+Set-Location $stage
+Invoke-WebRequest -UseBasicParsing "$root/SHA256SUMS.txt" -OutFile SHA256SUMS.txt
+Invoke-WebRequest -UseBasicParsing "$root/$name.zip" -OutFile "$name.zip"
 $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
-if ((Get-Content SHA256SUMS.txt) -notcontains "$hash  $name.zip") { throw '校验失败' }
+if ((Get-Content SHA256SUMS.txt) -notcontains "$hash  $name.zip") { throw 'Checksum mismatch' }
 Expand-Archive -LiteralPath "$name.zip" -DestinationPath .
-& ".\$name\install.cmd" --agent
-if ($LASTEXITCODE -ne 0) { throw '未安装，请查看上方说明' }
-Start-Sleep 4
-Get-Process ShuangMai12 | Select-Object Id,Path
-Get-ItemPropertyValue HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name ShuangMai
-Get-Content "$env:LOCALAPPDATA\ShuangMai\status.txt" -Encoding UTF8
+$dirs = @(@("$env:LOCALAPPDATA\ShuangMai",'D:\Programs\ShuangMai') | Where-Object {Test-Path -LiteralPath $_})
+if ($dirs.Count -gt 1) { throw 'Ambiguous installation' }
+if (!$dirs.Count) {
+    & ".\$name\install.cmd" --agent
+    if ($LASTEXITCODE) { throw 'Install failed' }
+    $d = "$env:LOCALAPPDATA\ShuangMai"
+} else {
+    $d = $dirs[0]
+    foreach ($f in 'me.key','me.crt','peer.crt') {
+        if (!(Test-Path -LiteralPath "$d\$f")) { throw 'Preserve incomplete installation for inspection' }
+    }
+    $installed = Join-Path $d 'ShuangMai13.exe'
+    if (!(Test-Path $installed) -or (Get-FileHash $installed).Hash -ne (Get-FileHash ".\$name\ShuangMai13.exe").Hash) {
+        & ".\$name\upgrade.cmd" --agent
+        if ($LASTEXITCODE) { throw 'Upgrade failed' }
+    }
+}
+Get-Process ShuangMai13 | Select-Object Id,Path
+Get-Content -LiteralPath "$d\status13.txt" -Encoding UTF8
 ```
 
-将 `%LOCALAPPDATA%\ShuangMai\Mac-Pair` **整个目录**用用户认可的私密方式交给目标 Mac。只有这个目录要转交。不要读取、打印或上传密钥内容，不要将 Windows 端的 me.key 交给 Mac，不要在 Mac 上重新生成证书。
+首次安装只转交 `%LOCALAPPDATA%\ShuangMai\Mac-Pair`，不要复制 Windows 上级目录的同名文件。无授权跨机通道时请用户私下转交。For a first install, transfer only the Mac-Pair subfolder privately. For an upgrade, keep both existing credentials.
 
-## Mac 首次部署
+## Mac · Bash
 
-确认已有 BlackHole 2ch，若缺少则打开 [官方安装页](https://existential.audio/blackhole/)，由用户选择 2ch 并完成安装。以下示例假定收到的文件夹位于 `~/Downloads/Mac-Pair`。若实际位置不同，只修改 pairdir。不要将证书复制到仓库。
+用原生 arm64 终端执行。首次部署时将收到的 Mac-Pair 放在下载目录或用 DM_PAIR_DIR 指定路径。已有 Mac 1.3 时不下载、不重装。If the 1.3 receiver already exists, check its status and stop here. An app that has been intentionally disabled should stay disabled.
 
 ```bash
-set -eu
+set -euo pipefail
 umask 077
-root=https://github.com/unefoiss/DualMic/releases/download/v1.2.0
-name=DualMic-1.2.0-Mac-arm64
-pairdir="$HOME/Downloads/Mac-Pair"
+base="$HOME/Library/Application Support/ShuangMai"
+pairdir="${DM_PAIR_DIR:-$HOME/Downloads/Mac-Pair}"
 test "$(uname -m)" = arm64
-test ! -e "$HOME/Library/Application Support/ShuangMai"
+sw_vers -productVersion | awk -F. '{exit !(($1>14)||($1==14&&$2>=2))}'
 test -d /Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver
-test -s "$pairdir/me.key"
-test ! -e "$name"
-curl -fLsS "$root/SHA256SUMS.txt" -o SHA256SUMS.txt
-curl -fLsS "$root/$name.zip" -o "$name.zip"
-awk -v n="$name.zip" '$2==n {print}' SHA256SUMS.txt > mac.sha256
-test "$(wc -l < mac.sha256 | tr -d ' ')" = 1
-shasum -a 256 -c mac.sha256
-ditto -x -k "$name.zip" .
-cp -R "$pairdir" "$name/Mac-Pair"
-"./$name/install.command"
-launchctl print "gui/$(id -u)/local.shuangmai.v12" | grep 'state = running'
-cat "$HOME/Library/Application Support/ShuangMai/status.txt"
+if [[ ! -x "$base/1.3/ShuangMai13" ]]; then
+  stage="$(mktemp -d)"
+  cd "$stage"
+  root=https://github.com/unefoiss/DualMic/releases/download/v1.3.1
+  name=DualMic-1.3-Mac-arm64
+  curl -fsSL "$root/SHA256SUMS.txt" -o SHA256SUMS.txt
+  curl -fsSL "$root/$name.zip" -o "$name.zip"
+  awk -v n="$name.zip" '$2==n {print}' SHA256SUMS.txt > mac.sha256
+  test "$(wc -l < mac.sha256 | tr -d ' ')" = 1
+  shasum -a 256 -c mac.sha256
+  ditto -x -k "$name.zip" .
+  if [[ -e "$base" ]]; then
+    test -x "$base/1.2/ShuangMai12"
+    "./$name/upgrade.command"
+  else
+    for f in me.key me.crt peer.crt; do test -s "$pairdir/$f"; done
+    ln -s "$pairdir" "$name/Mac-Pair"
+    "./$name/install.command"
+  fi
+fi
+launchctl print "gui/$(id -u)/local.shuangmai.v13" | grep 'state = running'
+cat "$base/status13.txt"
 ```
 
-若有本地网络、麦克风或驱动授权提示，请用户处理。只在目标 AI 的输入中选择 BlackHole 2ch，或经用户同意把它设为系统声音输入。保留扬声器输出，说明如何还原原输入设备。
+## 验收 / Acceptance
 
-## 验收与交付
-
-- 两端都安装后，检查 Windows 的 status.txt、timing.txt 以及 Mac 的 status.txt，至少对比两次采样。观察连接、帧长、采集峰值、回调数与补静音时长。不要把网络回执当成端到端延迟。
-- 让用户在两台 AI 里各打开听写，说同一句话，检查 Mac 输入电平和听写结果。只验证了连接时要明确说明，不能声称收音已经通过。
-- 交付版本、安装位置、登录自启状态、未通过项目和停用方法。排障请参照 [手动安装说明](docs/INSTALL.md)。
+1. Mac 应用选择 BlackHole 2ch 为输入，保留原扬声器。关闭系统「声音 → 输入」页面。Select BlackHole 2ch only for input. Close the input meter.
+2. 观察 Windows 的 status13.txt 和 Mac 上的同名文件。空闲时无持续采集。Ask the user to start dictation, speak a short phrase, stop and repeat. Verify idle → streaming → released. Opening the Mac input meter itself can trigger audio.
+3. 若常开，用 probe.command 查看输入进程数量。最后一个读者退出才释放。界面静音未必释放设备。Wait for the last reader to close. Frame length and receipt time do not measure end-to-end latency.
+4. 仅报告版本、是否自启、连接状态、开关验证和未测项目。不得把连接成功当成听写验证。Report untested steps explicitly. For a failed upgrade, use the matching rollback script. Do not silently revert to continuous capture.

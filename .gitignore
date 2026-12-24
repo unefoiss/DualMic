@@ -25,3 +25,13 @@ out/
 /ShuangMai12
 /shuangmai
 /ringtest
+status13.txt
+link13.txt
+gain13.txt
+*.bak
+*.res
+*.a
+/ShuangMai13
+/.build/
+DualMic-before-*.json
+/rebuild/
