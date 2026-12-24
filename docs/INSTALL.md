@@ -1,84 +1,92 @@
-# 手动安装双麦 DualMic 1.2
+# 双麦安装与使用
 
-先装 Windows，再装 Mac。推荐 Windows 11 x64 和 Apple 芯片 Mac。已装好且正在正常使用 1.2 的电脑不用重装。首次安装不会替换旧版目录，也不会替你接受驱动许可。
+[返回首页](../README.md) · [English](EN.md) · [Agent 部署](../AGENTS.md)
 
-为兼容已有配对和自启配置，内部程序名和安装路径保留旧标识 `ShuangMai`。
+## 先选对入口
 
-## 先下载
+| 你现在的情况 | 先做 | 然后做 |
+| --- | --- | --- |
+| 首次安装 | Windows 运行 `install.cmd` | 转交 Mac-Pair，Mac 运行 `install.command` |
+| 两边都是 1.2 | Mac 运行 `upgrade.command` | Windows 运行 `upgrade.cmd` |
+| Mac 已装 1.3、Windows 仍是 1.3 | 保留 Mac | Windows 运行 `upgrade.cmd` |
+| Windows 1.3.1、Mac 1.3 | 不用安装 | 直接做收音测试 |
 
-在 [v1.2.0 发布页](https://github.com/unefoiss/DualMic/releases/tag/v1.2.0) 的 Assets 下载对应电脑的 ZIP 和 SHA256SUMS.txt。解压前可以在下载目录核对文件。请把下面命令的输出与校验文件同名那一行比较，不一致就停止。
+从 [发布页](https://github.com/unefoiss/DualMic/releases/tag/v1.3.1) 的 Assets 下载对应 ZIP 和 SHA256SUMS.txt。Source code 是源码。Windows 适用 Windows 11 x64，Mac 适用 Apple 芯片和 macOS 14.2 以上。需要同一可互访的 IPv4 局域网。
+
+**核验文件。** 在下载目录分别运行下面的命令，结果应与 SHA256SUMS.txt 对应行一致。程序没有 Windows 商业签名或 Apple 公证。遇到系统阻止时请核实来源，不要关闭安全检查。
 
 Windows PowerShell
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\DualMic-1.2.0-Windows-x64.zip
+Get-FileHash .\DualMic-1.3.1-Windows-x64.zip -Algorithm SHA256
 ```
 
 Mac 终端
 
 ```bash
-shasum -a 256 DualMic-1.2.0-Mac-arm64.zip
+shasum -a 256 DualMic-1.3-Mac-arm64.zip
 ```
 
-程序未做 Windows 商业签名或 Apple 开发者公证。保留系统安全检查。遇到拦截，请核对来源和系统提示；若单位安全策略不允许，联系管理员。
+## 首次安装
 
-## 第一步 · Windows 发送端
+### Windows 发送端
 
-1. 把麦克风或它的 USB 接收器插在 Windows。打开「设置 → 系统 → 声音 → 输入」，说话看电平。在 Windows 的 AI 中选同一支麦克风，并允许桌面应用使用麦克风。
-2. 完整解压 Windows ZIP，双击 **install.cmd**。安装到当前用户的 `%LOCALAPPDATA%\ShuangMai`，自动启动托盘程序，设置登录自启。如果看到已有安装提示，先看下方升级说明。
-3. 在自动打开的文件夹里找到 **Mac-Pair**。只把这个文件夹复制到自己的 Mac，建议用个人 U 盘或已有的可信加密传输方式。不能用父目录替代。两端文件虽然同名，内容不同。
-4. 右击任务栏通知区的波形图标查看状态，图标可能藏在「显示隐藏图标」里。蓝色表示待机，绿色表示正在传送。第一次未连 Mac 属正常现象。多支麦克风时程序按设备名优先选择 USB 麦克风，请以托盘显示的名称为准。
+1. 插入麦克风或无线接收器。打开「设置 → 系统 → 声音 → 输入」，说话确认电平正常，然后关闭该页面。允许桌面应用访问麦克风。建议只连接一支麦克风，程序按设备名优先选 USB 麦克风。
+2. 把 Windows 包完整解压，双击 **install.cmd**。它会在当前用户的 `%LOCALAPPDATA%\ShuangMai` 下生成专属配对文件、启动程序并设置登录自启。若已有安装，脚本会停止。
+3. 在弹出的文件夹里，只把 **Mac-Pair 整个文件夹**私下复制到自己的 Mac，例如使用个人 U 盘。不要复制上一级同名文件。不要把密钥发到聊天、网盘公开链接或 GitHub。
+4. Windows 的 AI 仍直接选择实体麦克风。右下角蓝色麦克风图标可能在「显示隐藏的图标」里。鼠标悬停可查看待机或传输状态。
 
-## 第二步 · Mac 接收端
+### Mac 接收端
 
-1. 从 [官方页面](https://existential.audio/blackhole/) 取得 **BlackHole 2ch**。已经装好 2ch 的用户跳过。自行确认安装许可和权限，按安装器提示重启。16ch 或 64ch 不能替代 2ch。
-2. 用访达完整解压 Mac ZIP，打开解压出来的目录。把上一步的 Mac-Pair 放到这里。目录应为
+1. 从 [BlackHole 官网](https://existential.audio/blackhole/) 安装 **BlackHole 2ch**。自行确认许可和系统授权，按安装器提示重启。已有 2ch 可跳过。16ch 或 64ch 无法代替它。
+2. 用访达完整解压 Mac 包。把 Windows 生成的 Mac-Pair 放到 **install.command 同一层**，保持文件夹完整。
 
 ```text
-DualMic-1.2.0-Mac-arm64/
+DualMic-1.3-Mac-arm64/
 ├── install.command
-├── ShuangMai12
-├── audio12.dylib
+├── ShuangMai13
+├── probe.command
 ├── status.command
-├── stop.command
 └── Mac-Pair/
     ├── me.crt
     ├── me.key
     └── peer.crt
 ```
 
-3. 双击 **install.command**。程序先测试约三秒静音回调，再安装到 `~/Library/Application Support/ShuangMai`，写入当前用户登录项。按系统提示允许本地网络或入站连接。不要关闭防火墙。
-4.「系统设置 → 声音 → 输入」选 **BlackHole 2ch**。「输出」保留耳机或扬声器。AI 如果有单独的输入选项也选 BlackHole 2ch，并允许 AI 使用麦克风。
-5. 双击 **status.command**。显示「正在运行」或收到帧后，对着实体麦说几句话，看系统输入电平是否同步起伏。关闭状态窗口不影响后台。首次验证后妥善保管 Mac-Pair，避免留在共享目录。
+3. 双击 **install.command**。安装器检查驱动和音频回调，用现有配对文件创建当前用户的登录项。按 macOS 提示允许本地网络及入站连接。
+4. 在目标 AI 的麦克风设置中选 **BlackHole 2ch**。如果 AI 只能跟随系统，就到「系统设置 → 声音 → 输入」选择它。输出保留耳机或扬声器。允许 AI 使用麦克风。设置完要关闭输入电平页面。
+5. 运行目录为 `~/Library/Application Support/ShuangMai/1.3`。内部文件名沿用旧标识以兼容旧版。验证成功后妥善保管配对文件，勿留在共享位置。
 
-## 第三步 · 验收
+## 怎么验证按需收音
 
-- 连续说话 30 秒，停顿 10 秒后继续，确认 Mac 输入电平能恢复。然后在 Windows 和 Mac 分别测试听写，再同时开启两边听写说同一句话。两边听写内容正确即可。
-- 不要只看「已连接」。接收峰值代表网络数据，回调峰值代表程序交给播放队列的数据。只有 BlackHole 的系统电平和目标应用实测能验证最终收音。
-- 两台电脑都登录后自动连接。网络切换可能短暂中断。关闭 Windows 发送端会停止传音。避免两台 AI 同时外放引起回声，建议戴耳机。
+- **待机**　关掉 Mac 的系统输入电平页和录音应用。Windows 托盘应显示已释放麦克风。Mac 双击 `probe.command` 应显示 0。检测工具只观察进程，不主动录音。
+- **开始**　在 Mac 的 AI 点收音并按平常节奏说“一二三四五”。进程数应大于 0，Windows 显示传送中。双麦没有额外提示音或确认按钮。只在 Windows 本机点听写，不会触发 Mac 传输。
+- **结束**　最后一个应用释放输入后，进程数应回到 0。间隔三秒再试，检查是否漏字。软件静音不一定释放输入。需要确保静音时用硬件静音或退出双麦。
+- **观察**　Mac 双击 `status.command`，核对首帧、启动播放、待播、丢弃及补静音。关闭窗口不影响后台。Windows 的首帧与 Mac 的首帧计时起点不同，不能相加。回执包含控制报文等待时间，不能代表完整听感延迟。
 
-## 排查问题
+## 日常设置与排障
 
-| 现象 | 怎么查 |
-|---|---|
-| Windows 一直等待麦克风 | 检查实体输入、静音、桌面应用麦克风权限和独占占用。拔掉不需要的麦克风后再看托盘设备名。 |
-| 自动找不到 Mac | 在 Mac「系统设置 → 网络 → 当前连接 → 详细信息 → TCP/IP」看 IPv4。右击 Windows 托盘图标 → 手动填写 Mac IP。地址变动后可点「恢复自动发现」。 |
-| 手填仍连不上 | 检查是否是访客网络、客户端隔离或不同网段。接收端使用 TCP 46753，UDP 46753 用于发现。只允许两台电脑在可信局域网互访，不做公网端口映射。检查是否混用两套配对。 |
-| 有回执，电平却不动 | 确认选中 2ch 输入而非输出。检查 status.command 的接收峰值和回调峰值，若回调有峰值而系统没反应，检查驱动及输入音量。 |
-| 经常卡顿 | 右击托盘查看发送节奏，观察丢弃和补静音是否持续增加。用网线接同一路由器或交换机做对照。 |
-| 显示 20ms | 与旧版或本地 Python 接收端连接时会退回 20ms。核对两端进程和版本，避免旧登录项占用端口。 |
+| 现象 | 处理办法 |
+| --- | --- |
+| Mac 声音偏小或偏大 | 右击 Windows 蓝色麦克风，选 Mac 原声、+6、+9 或 +12 dB。默认 +9 dB，仅调传往 Mac 的信号。 |
+| 一直待机 | 用 probe.command 检查 AI 是否真的打开 BlackHole 2ch。若为负数，检查 macOS 版本和驱动。 |
+| 停止听写后仍传音 | 关闭系统输入页、会议软件和浏览器录音标签。有多个读者时需全部释放。 |
+| 找不到 Mac | 查 Mac 当前局域网 IPv4。Windows 右击图标选「手动填写 Mac IP」，记事本只写一个地址，保存并选「重新连接」。恢复自动发现可清除固定地址。 |
+| 配对失败 | 先查两端版本。1.2 不能与 1.3 混用。确认配对来自同一次生成，检查系统时间。勿重建一侧证书。 |
+| 热点波动或断连 | 检查客户端隔离。UDP 46753 用于发现，TCP 46753 用于加密传音。不要映射公网端口。可改用同一交换机测试。 |
+| 开头偶尔缺失 | 双麦不预录。应用先打开输入、Windows 再唤醒硬件，采集前的声音不能恢复。观察实际首帧和听写结果。 |
 
-## 停用、卸载和升级
+## 升级、停用与回退
 
-**Windows 首次安装版** 在托盘取消「登录时自动启动」后选择「退出双麦」。需要恢复时运行安装目录的 ShuangMai12.exe 并重新勾选。卸载可在退出并备份配对后自行移走安装目录。
+**升级前**　在两边都退出听写，保留旧程序和证书。仅支持标准 1.2 或 1.3 目录。Windows 会检查 `%LOCALAPPDATA%\ShuangMai` 和 `D:\Programs\ShuangMai`。Mac 1.2 升级需要唯一的原登录项。遇到多套安装先核实目录，不要覆盖。
 
-**Mac 首次安装版** 双击 stop.command 停用登录项，保留程序和配对。把系统声音输入改回原设备。要重新启用，在终端执行
+**回退**　只在用过升级脚本后才使用对应包的 rollback.cmd 或 rollback.command。两端原来都是 1.2 时先回退 Windows，再回退 Mac。1.2 会恢复连接后持续采集的旧行为。若仅把 Windows 1.3.1 退回 1.3，Mac 仍保留 1.3。
+
+**停用**　Windows 托盘取消登录自启后退出。Mac 首次安装版运行 stop.command，保留配对和驱动。恢复首次安装版时，在 Mac 终端运行
 
 ```bash
-p="$HOME/Library/LaunchAgents/local.shuangmai.v12.plist"
-cp -n "$HOME/Library/Application Support/ShuangMai/1.2/job.plist" "$p" && launchctl bootstrap "gui/$(id -u)" "$p"
+p="$HOME/Library/LaunchAgents/local.shuangmai.v13.plist"
+cp -n "$HOME/Library/Application Support/ShuangMai/1.3/job.plist" "$p" && launchctl bootstrap "gui/$(id -u)" "$p"
 ```
 
-停用后如需卸载，可自行移走双麦的 Application Support 目录。BlackHole 由其他应用共享，如不再使用可参照[官方卸载说明](https://github.com/ExistentialAudio/BlackHole/wiki/Uninstallation)。
-
-**旧版 1.0 或 1.1 用户** 仅适用于 Windows 原目录为 `D:\Programs\ShuangMai`、Mac 原目录为 `~/Library/Application Support/ShuangMai` 且有唯一可识别旧登录项的安装。先在 Mac 双击 legacy-update.command，验证原 Windows 连入后再在 Windows 双击 legacy-update.cmd。保留原配对与驱动。回退时先运行 Windows 的「回退旧版.cmd」，再运行 Mac 的「回退旧版.command」。如果本地修复版没有独立登录项或位置不同，请先保留能用的版本，不要强行覆盖。
+升级版 Mac 保留旧启动项备份，需彻底停用时可先回退，再按原版本的步骤停用。卸载前切回原输入，确认不再使用、备份好认证文件后自行移走安装目录。BlackHole 独立管理。
