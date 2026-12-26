@@ -1,8 +1,8 @@
-# DualMic · Windows 1.3.1 + Mac 1.3
+# DualMic · Windows 1.3.2 + Mac 1.3.1
 
-[简体中文](INSTALL.md) · [Release](https://github.com/unefoiss/DualMic/releases/tag/v1.3.1) · [Agent runbook](../AGENTS.md) · [Build](BUILD.md)
+[简体中文](INSTALL.md) · [Release](https://github.com/unefoiss/DualMic/releases/tag/v1.3.2) · [Agent runbook](../AGENTS.md) · [Build](BUILD.md)
 
-Share one Windows microphone with an Apple silicon Mac. Windows apps use the physical input directly. When a Mac app opens BlackHole 2ch for input, the receiver requests audio from Windows. When the last reader closes, DualMic releases the microphone. The control connection remains available. No pre-recording or saved audio files.
+Share one Windows microphone with an Apple silicon Mac. Windows apps use the physical input directly. When a Mac app opens BlackHole 2ch for input, the receiver requests audio from Windows. When the last reader closes, DualMic stops sending. A Windows app can keep the physical microphone in use. The control connection remains available. No pre-recording or saved audio files.
 
 **An app can keep its input open while muted.** Close the Sound input meter, meeting apps and recording browser tabs when testing idle mode. Hardware mute or quitting the sender is the safest way to ensure silence. A sleeping PC cannot supply audio.
 
@@ -12,14 +12,18 @@ Share one Windows microphone with an Apple silicon Mac. Windows apps use the phy
 | --- | --- |
 | First installation | Install Windows first, transfer Mac-Pair privately, then install the Mac receiver. |
 | Both ends on 1.2 | Run upgrade.command on Mac, then upgrade.cmd on Windows. The connection pauses between upgrades. |
-| Mac 1.3 and Windows 1.3 | Run only upgrade.cmd on Windows. Keep the existing Mac app. |
-| Mac 1.3 and Windows 1.3.1 | No update needed. Check the input meter and your dictation app. |
+| Mac 1.3 and Windows 1.3 or 1.3.1 | Run only upgrade.cmd on Windows. Keep the existing Mac app. Run `status.command` from the new Mac ZIP to see corrected idle wording without reinstalling. |
+| Mac 1.3 and Windows 1.3.2 | No update needed. Check the input meter and your dictation app. |
 
-The release tag is v1.3.1. The Windows sender and Mac receiver have different version numbers by design. Neither can exchange audio with a 1.2 peer. The native apps require no Python or compiler. The tray and status text are in Chinese.
+The release tag is v1.3.2. The Windows sender and Mac receiver have different version numbers by design. Neither can exchange audio with a 1.2 peer. The native apps require no Python or compiler. The tray and status text are in Chinese.
+
+## Reading the Windows tray
+
+Hover or right-click for device use, local activity on the selected endpoint and Mac transmission. An idle Mac connection says nothing about local use. The observer checks active Windows audio sessions, excludes DualMic itself, and reports uncertainty when it cannot determine ownership. Some drivers may hide sessions. The status refers to sending, not confirmed Mac playback.
 
 ## Manual installation
 
-Download [Windows x64](https://github.com/unefoiss/DualMic/releases/download/v1.3.1/DualMic-1.3.1-Windows-x64.zip), [Mac arm64](https://github.com/unefoiss/DualMic/releases/download/v1.3.1/DualMic-1.3-Mac-arm64.zip) and [SHA256SUMS.txt](https://github.com/unefoiss/DualMic/releases/download/v1.3.1/SHA256SUMS.txt). Verify the matching checksum. Run `Get-FileHash .\DualMic-1.3.1-Windows-x64.zip -Algorithm SHA256` in PowerShell or `shasum -a 256 DualMic-1.3-Mac-arm64.zip` in Terminal. Stop if verification fails. The Windows sender has no commercial signature. The Mac executable is ad hoc signed and not notarized. Keep OS security protections enabled.
+Download [Windows x64](https://github.com/unefoiss/DualMic/releases/download/v1.3.2/DualMic-1.3.2-Windows-x64.zip), [Mac arm64](https://github.com/unefoiss/DualMic/releases/download/v1.3.2/DualMic-1.3.1-Mac-arm64.zip) and [SHA256SUMS.txt](https://github.com/unefoiss/DualMic/releases/download/v1.3.2/SHA256SUMS.txt). Verify the matching checksum. Run `Get-FileHash .\DualMic-1.3.2-Windows-x64.zip -Algorithm SHA256` in PowerShell or `shasum -a 256 DualMic-1.3.1-Mac-arm64.zip` in Terminal. Stop if verification fails. The Windows sender has no commercial signature. The Mac executable is ad hoc signed and not notarized. Keep OS security protections enabled.
 
 ### Windows 11 x64
 
@@ -39,7 +43,7 @@ Download [Windows x64](https://github.com/unefoiss/DualMic/releases/download/v1.
 
 Give this prompt to a local agent on each machine, following the order in the table above.
 
-> Deploy DualMic from https://github.com/unefoiss/DualMic/blob/v1.3.1/AGENTS.md on this machine. Detect an existing installation first. Verify SHA-256 before executing the appropriate installer or upgrade. Preserve credentials and speakers. Never show keys or upload pairing files. Let me handle driver licenses, OS prompts and any private transfer you cannot do locally. Check idle, capture, release and reconnection. Report any untested step.
+> Deploy DualMic from https://github.com/unefoiss/DualMic/blob/v1.3.2/AGENTS.md on this machine. Detect an existing installation first. Verify SHA-256 before executing the appropriate installer or upgrade. Preserve credentials and speakers. Never show keys or upload pairing files. Let me handle driver licenses, OS prompts and any private transfer you cannot do locally. Check idle, capture, release and reconnection. Report any untested step.
 
 The [runbook](../AGENTS.md) contains PowerShell and shell commands. The agent may automate one machine at a time. Transferring Mac-Pair and accepting OS permissions may still require you.
 
