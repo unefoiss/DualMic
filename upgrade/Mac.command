@@ -82,5 +82,5 @@ sleep 7
 launchctl print "$domain/$label" | grep -q 'state = running'
 /usr/sbin/lsof -nP -iTCP:46753 -sTCP:LISTEN | grep -q ShuangMai
 trap - EXIT
-echo "双麦 1.3 已启动。请保持 AI 输入为 BlackHole 2ch。平时关闭系统声音输入页面，以免它持续申请收音。"
+echo "双麦 1.3.1 已启动。请保持 AI 输入为 BlackHole 2ch。平时关闭系统声音输入页面，以免它持续申请收音。"
 cat "$base/status13.txt" || true
