@@ -3,7 +3,7 @@ setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
 set "DM_HOME=%LOCALAPPDATA%\ShuangMai"
-echo 双麦 DualMic · Windows 1.3.1
+echo 双麦 DualMic · Windows 1.3.2
 echo 登录后自动启动，托盘取消自启并退出即可停用。/ To undo, disable autostart and quit in the tray.
 if exist "%DM_HOME%" goto existing
 if exist "D:\Programs\ShuangMai\me.crt" goto existing

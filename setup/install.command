@@ -7,7 +7,7 @@ ver="$base/1.3"
 apps="$HOME/Library/LaunchAgents"
 agent="$apps/local.shuangmai.v13.plist"
 domain="gui/$(id -u)"
-echo "双麦 1.3 · 首次安装。将为当前用户开启登录自启，可用 stop.command 停用。"
+echo "双麦 1.3.1 · 首次安装。将为当前用户开启登录自启，可用 stop.command 停用。"
 if [[ -e "$base" || -e "$agent" || -e "$apps/local.shuangmai.receiver.plist" ]];then
  echo "检测到已有双麦，保留原配对并停止安装。";exit 1
 fi
