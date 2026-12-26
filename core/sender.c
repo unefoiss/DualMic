@@ -1,8 +1,11 @@
+#define COBJMACROS
 #include "common.h"
 #include <mmsystem.h>
 #include <iphlpapi.h>
 #include <shellapi.h>
 #include <wchar.h>
+#include "activity.h"
+#define DM_VERSION L"1.3.2"
 static HWND wnd;
 static HICON logo;
 static wchar_t path[MAX_PATH],tip[128];
@@ -74,7 +77,7 @@ static void releaseMic(void){
  if(mic.h){
  waveInReset(mic.h);
  for(unsigned j=0;j<mic.prepared;j++)waveInUnprepareHeader(mic.h,&mic.hdr[j],sizeof(WAVEHDR));
- waveInClose(mic.h);}
+ dmDevice(waveInClose(mic.h)==MMSYSERR_NOERROR?DM_CLOSED:DM_CLOSE_FAILED);}
  if(mic.event)CloseHandle(mic.event);SecureZeroMemory(&mic,sizeof mic);opened=0;
 }
 static int chooseMic(void){
@@ -89,10 +92,11 @@ static int chooseMic(void){
  return id;
 }
 static int openMic(void){
- int id=chooseMic();if(id<0)return 2;
+ int id=chooseMic();if(id<0){dmDevice(DM_OPEN_FAILED);return 2;}
  WAVEFORMATEX fmt={WAVE_FORMAT_PCM,1,48000,96000,2,16,0};
- mic.event=CreateEventW(NULL,FALSE,FALSE,NULL);if(!mic.event)return 3;
+ mic.event=CreateEventW(NULL,FALSE,FALSE,NULL);if(!mic.event){dmDevice(DM_OPEN_FAILED);return 3;}
  if(waveInOpen(&mic.h,(UINT)id,&fmt,(DWORD_PTR)mic.event,0,CALLBACK_EVENT))goto fail;
+ dmDevice(id+1);
  for(int i=0;i<SLOT;i++){
  WAVEHDR *b=&mic.hdr[i];b->lpData=(char*)mic.pcm[i];b->dwBufferLength=960;
  if(waveInPrepareHeader(mic.h,b,sizeof *b))goto fail;
@@ -100,7 +104,7 @@ static int openMic(void){
  }
  if(waveInStart(mic.h))goto fail;
  opened=1;return 0;
-fail: releaseMic();return 3;
+fail: releaseMic();if(dmReadPin()!=DM_CLOSE_FAILED)dmDevice(DM_OPEN_FAILED);return 3;
 }
 static int readyPCM(void){return opened&&(mic.hdr[mic.index].dwFlags&WHDR_DONE);}
 static int capture(unsigned char*dst,int canSkip){
@@ -113,17 +117,18 @@ static int capture(unsigned char*dst,int canSkip){
  return skip?0:1;
 }
 #include "gain.h"
+#include "watch_capture.h"
 #include "send_session.h"
 static DWORD WINAPI worker(void*arg){
  int rc=configure(0);
- if(rc){status("配对文件不可用 (%d)",rc);return 1;}
+ if(rc){dmMark(&dmRoute,DM_BAD_PAIR);status("配对文件不可用 (%d)",rc);return 1;}
  while(!quit){
- refresh=0;status("双麦 1.3.1 · 寻找 Mac 1.3 · 未采集");
+ refresh=0;dmMark(&dmRoute,DM_FIND);status("双麦 1.3.2 · 寻找 Mac 1.3 · Mac 未传音");
  FD s=discover();
  if(s!=BAD){
  if(!handshake(s,0)){session(s);}
- releaseMic();mbedtls_ssl_free(&ssl);drop(s);
- status("双麦 1.3.1 · 已断开 · 未采集");
+ dmMark(&dmRoute,DM_DOWN);releaseMic();mbedtls_ssl_free(&ssl);drop(s);
+ status("双麦 1.3.2 · 已断开 · Mac 未传音");
  }
  for(int i=0;i<10&&!quit&&!refresh;i++)Sleep(100);
  }
@@ -140,15 +145,14 @@ static int boot(int mode){
 }
 static NOTIFYICONDATAW tray;
 static UINT taskbar;
+#include "tray_status.h"
 static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
- if(m==WM_APP+2||m==taskbar){
- EnterCriticalSection(&tiplock);wcscpy(tray.szTip,tip);LeaveCriticalSection(&tiplock);
- tray.hIcon=logo;
- Shell_NotifyIconW(m==taskbar?NIM_ADD:NIM_MODIFY,&tray);return 0;
+ if(m==WM_APP+2||m==taskbar||(m==WM_TIMER&&w==51)){
+  dmRefresh(m==taskbar);return 0;
  }
  if(m==WM_APP+1&&(l==WM_RBUTTONUP||l==WM_LBUTTONUP||l==WM_CONTEXTMENU)){
  HMENU menu=CreatePopupMenu();POINT pt;GetCursorPos(&pt);
- AppendMenuW(menu,MF_DISABLED,0,tray.szTip);AppendMenuW(menu,MF_SEPARATOR,0,NULL);
+ dmMenuHeader(menu);
  int val=InterlockedCompareExchange(&gainDb,0,0);
  AppendMenuW(menu,val==0?MF_CHECKED:0,6,L"Mac 原声");AppendMenuW(menu,val==6?MF_CHECKED:0,7,L"Mac 增强 +6 dB");
  AppendMenuW(menu,val==9?MF_CHECKED:0,8,L"Mac 增强 +9 dB");AppendMenuW(menu,val==12?MF_CHECKED:0,9,L"Mac 增强 +12 dB");
@@ -156,7 +160,8 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
  AppendMenuW(menu,MF_STRING,1,L"手动填写 Mac IP（保存后点重新连接）");
  AppendMenuW(menu,MF_STRING,2,L"恢复自动发现");AppendMenuW(menu,MF_STRING,3,L"重新连接");
  AppendMenuW(menu,boot(-1)?MF_CHECKED:0,4,L"登录时自动启动");AppendMenuW(menu,0,5,L"退出双麦");
- SetForegroundWindow(h);int action=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,pt.x,pt.y,0,h,NULL);DestroyMenu(menu);
+ SetForegroundWindow(h);int action=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,pt.x,pt.y,0,h,NULL);dmMenu=NULL;DestroyMenu(menu);
+ if(action==20)dmDetail(h);
  if(action>=6&&action<=9){int levels[]={0,6,9,12};int g=levels[action-6];InterlockedExchange(&gainDb,g);
  FILE*f=fopen("gain13.txt","wb");if(f){fprintf(f,"%d",g);fclose(f);}}
  if(action==1){FILE*f=fopen("Mac-IP.txt","ab");if(f)fclose(f);wchar_t file[MAX_PATH];GetFullPathNameW(L"Mac-IP.txt",MAX_PATH,file,NULL);ShellExecuteW(NULL,L"open",file,NULL,NULL,SW_SHOW);}
@@ -181,7 +186,11 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE prev,LPSTR args,int show){
  wnd=CreateWindowExW(0,wc.lpszClassName,L"DualMic",0,0,0,0,0,NULL,NULL,inst,NULL);if(!wnd)return 1;
  tray.cbSize=sizeof tray;tray.hWnd=wnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;tray.uCallbackMessage=WM_APP+1;
  SendMessageW(wnd,taskbar,0,0);
+ SetTimer(wnd,51,200,NULL);
+ HANDLE monitor=CreateThread(NULL,0,dmWatch,NULL,0,NULL);
+ if(!monitor)dmMark(&dmOther,DM_UNKNOWN);
  HANDLE th=CreateThread(NULL,0,worker,NULL,0,NULL);if(!th)return 1;
  MSG msg;while(GetMessageW(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
- quit=1;WaitForSingleObject(th,1800);Shell_NotifyIconW(NIM_DELETE,&tray);return 0;
+ quit=1;KillTimer(wnd,51);WaitForSingleObject(th,1800);Shell_NotifyIconW(NIM_DELETE,&tray);
+ if(monitor){WaitForSingleObject(monitor,500);CloseHandle(monitor);}return 0;
 }

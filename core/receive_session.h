@@ -7,7 +7,7 @@ static void receiveSession(FD s){
  int readers=0,primed=0,peak=0,frames=0,expired=0,error=0;
  ms lastPoll=0,cmd=0,started=0,last=now(),report=0,first=0,playing=0,late=0;
  int32_t minimum=0;
- status("双麦 1.3 · 已配对 · 检测输入中");
+ status("双麦 1.3.1 · 已配对 · 检测输入中");
  for(;;){
   ms t=now();
   if(sm_dirty()||t-lastPoll>=60){
@@ -35,7 +35,7 @@ static void receiveSession(FD s){
   if(!id){
    if(last-report>=1500||!report){
     if(readers<0)status("设备无法确认 (%d) · 不请求麦克风",readers);
-    else status("待机 · Windows 双麦已释放麦克风 · 无音频传输");
+    else status("Mac 待机 · 未接收音频 · Windows 占用请看托盘");
     report=last;
    }
    continue;

@@ -37,7 +37,7 @@ int main(int argc,char**argv){
  struct sockaddr_in a=addr4(INADDR_ANY);
  if(bind(s,(void*)&a,sizeof a)||listen(s,3)){status("端口 46753 已占用");return 8;}
  pthread_t thread;if(!pthread_create(&thread,NULL,advertise,NULL))pthread_detach(thread);
- status("双麦 1.3 · 等待 Windows 1.3 · 未请求收音");
+ status("双麦 1.3.1 · 等待 Windows 1.3 · 未请求收音");
  for(;;){
   struct sockaddr_in addr;socklen_t n=sizeof(addr);
   FD c=accept(s,(void*)&addr,&n);if(c<0){usleep(50000);continue;}

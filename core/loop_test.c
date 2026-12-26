@@ -20,6 +20,7 @@ static int capture(unsigned char*dst,int skip){
 }
 static void status(const char*fmt,...){(void)fmt;}
 #include "gain.h"
+#include "activity.h"
 #include "send_session.h"
 static int readers,starts,stops,count,current,firstSeen;
 static ms startAt,firstAt,latestFrame;

@@ -4,7 +4,8 @@ static void session(FD s){
  int line=0;retries=0;writeError=0;int peak=0,skips=0,frames=0,ack=0;
  WSAEVENT ev=WSACreateEvent();if(ev==WSA_INVALID_EVENT)return;
  if(WSAEventSelect(s,ev,FD_READ|FD_CLOSE)){WSACloseEvent(ev);return;}
- status("双麦 1.3.1 · 已配对 · 待机，未采集");
+ dmMark(&dmRoute,DM_IDLE);
+ status("双麦 1.3.2 · 已配对 · Mac 待机");
  while(!quit&&!refresh){
   int changed=0;
   for(int j=0;j<32;j++){
@@ -12,6 +13,7 @@ static void session(FD s){
    if(rc==0){if(!mbedtls_ssl_check_pending(&ssl)){line=__LINE__;break;}continue;}
    last=now();used=0;uint32_t want=get32(ctl);
    if(want!=id){
+    dmMark(&dmRoute,want?DM_WANT:DM_IDLE);
     releaseMic();id=want;changed=1;began=last;frames=skips=peak=ack=0;retry=first=lastStatus=sent=0;
     SecureZeroMemory(pkt,sizeof pkt);
    }
@@ -21,7 +23,8 @@ static void session(FD s){
   if(!id){
    if(changed||!sent||t-sent>=750){
     if(put(pkt,9)){line=__LINE__;break;}
-    status("双麦 1.3.1 · 待机 · 已释放麦克风");sent=t;
+    dmMark(&dmRoute,DM_IDLE);
+    status("双麦 1.3.2 · Mac 待机 · 未向 Mac 传音");sent=t;
    }
   }else{
    set32(pkt,id);
@@ -40,10 +43,11 @@ static void session(FD s){
      int v=boostPCM(pkt+9,g);if(v>peak)peak=v;
      pkt[8]=1;set32(pkt+4,(uint32_t)latest);
      if(put(pkt,FRAME)){line=__LINE__;break;}
+     dmMark(&dmRoute,DM_SENT);
      if(!frames)first=latest-began;
      frames++;
      if(frames==1||latest-lastStatus>=1000){
-      status("传送中 · 1.3.1 · 首帧 %ums · 回执 %dms · 峰值 %d · +%ddB · 跳过 %d · 重试 %u",(unsigned)first,ack,peak,g,skips,retries);
+      status("传送中 · 1.3.2 · 首帧 %ums · 回执 %dms · 峰值 %d · +%ddB · 跳过 %d · 重试 %u",(unsigned)first,ack,peak,g,skips,retries);
       peak=0;lastStatus=latest;
      }
      continue;
@@ -58,6 +62,7 @@ static void session(FD s){
   if(k==WAIT_FAILED){line=__LINE__;break;}
  }
 end:
+ dmMark(&dmRoute,DM_DOWN);
  releaseMic();
  FILE*log=fopen("link13.txt","wb");if(log){fprintf(log,"end=%d code=%d sent=%d retries=%u skipped=%d elapsed=%llu lastControl=%llu",line,writeError,frames,retries,skips,(unsigned long long)(now()-began),(unsigned long long)(now()-last));fclose(log);}
  SecureZeroMemory(pkt,sizeof pkt);WSAEventSelect(s,NULL,0);WSACloseEvent(ev);
