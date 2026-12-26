@@ -35,3 +35,15 @@ gain13.txt
 /.build/
 DualMic-before-*.json
 /rebuild/
+
+# Local build and audio data
+env/
+*.wav
+*.flac
+*.m4a
+*.mp4
+*.ogg
+*.onnx
+*.bin
+*.dll
+*.cfg

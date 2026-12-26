@@ -15,10 +15,13 @@ os.chdir(ROOT)
 OUT, OBJ, SRC = ROOT/"dist", ROOT/".build", ROOT/"core"
 ZIG = os.environ.get("ZIG", "zig")
 TLS = Path(os.environ.get("MBEDTLS_DIR", "../mbedtls-3.6.8")).resolve()
-WIN, MAC = "1.3.1", "1.3"
+WIN, MAC = "1.3.2", "1.3.1"
 TARGET = {"win":"x86_64-windows-gnu", "mac":"aarch64-macos.12.0"}
 
 def run(*args, cwd=ROOT):
+    if args[0] == "cc":
+        # Keep machine-specific build paths out of __FILE__ diagnostic strings.
+        args = ("cc", f"-ffile-prefix-map={TLS}=mbedtls", f"-ffile-prefix-map={ROOT}=DualMic", *args[1:])
     subprocess.run([ZIG, *args], check=True, cwd=cwd)
 
 def library(system):
@@ -46,7 +49,7 @@ def compile_apps():
     flags = ["-Oz","-g0","-s","-std=c11","-I"+str(TLS/"include")]
     libs = [OBJ/"win.a","-lws2_32","-lbcrypt","-ladvapi32"]
     run("cc",*flags,SRC/"sender.c",OBJ/"dualmic.res",*libs,"-lwinmm","-liphlpapi",
-        "-luser32","-lshell32","-Wl,--subsystem,windows","-o",OUT/"ShuangMai131.exe")
+        "-luser32","-lshell32","-lole32","-luuid","-Wl,--subsystem,windows","-o",OUT/"ShuangMai132.exe")
     run("cc",*flags,SRC/"pair.c",*libs,"-o",OUT/"pair.exe")
     run("cc","-target",TARGET["mac"],*flags,SRC/"receiver.c",OBJ/"mac.a","-o",OUT/"ShuangMai13")
 
@@ -58,7 +61,7 @@ def package():
         common["docs/"+file]=ROOT/"docs"/file
     for version,platform,items in [
       (WIN,"Windows-x64",{
-        "ShuangMai13.exe":OUT/"ShuangMai131.exe","pair.exe":OUT/"pair.exe",
+        "ShuangMai13.exe":OUT/"ShuangMai132.exe","pair.exe":OUT/"pair.exe",
         "install.cmd":ROOT/"setup/install.cmd","upgrade.cmd":ROOT/"upgrade/Windows.cmd",
         "rollback.cmd":ROOT/"upgrade/Windows.cmd"}),
       (MAC,"Mac-arm64",{

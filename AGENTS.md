@@ -1,6 +1,6 @@
 # DualMic 一键部署 · Agent deployment
 
-[中文说明](docs/INSTALL.md) · [English](docs/EN.md) · [v1.3.1](https://github.com/unefoiss/DualMic/releases/tag/v1.3.1)
+[中文说明](docs/INSTALL.md) · [English](docs/EN.md) · [v1.3.2](https://github.com/unefoiss/DualMic/releases/tag/v1.3.2)
 
 仅在用户明确请求安装或升级时运行。每台电脑各执行自己对应的部分。Do not install merely because this file is present. Run only the block for the current machine after the user has requested deployment.
 
@@ -8,9 +8,9 @@
 
 | 当前环境 / State | 操作 / Action |
 | --- | --- |
-| 全新 / Fresh | Windows 1.3.1 → 私下转交 Mac-Pair / private transfer → Mac 1.3 |
-| 双端 1.2 / Both 1.2 | Mac 1.3 → Windows 1.3.1. 旧协议不能混用 / Temporary disconnect expected |
-| Mac 已装 1.3 / Mac already 1.3 | Skip the Mac installer. Windows 1.3 → 1.3.1 only |
+| 全新 / Fresh | Windows 1.3.2 → 私下转交 Mac-Pair / private transfer → Mac 1.3.1 |
+| 双端 1.2 / Both 1.2 | Mac 1.3.1 → Windows 1.3.2. 旧协议不能混用 / Temporary disconnect expected |
+| Mac 已装 1.3 / Mac already 1.3 | Skip the Mac installer. Windows 1.3 / 1.3.1 → 1.3.2 only |
 | 两端已是目标版本 / Up to date | 只验收，勿重装 / Verify only |
 
 ### 操作边界 / Before running
@@ -22,13 +22,13 @@
 
 ## Windows · PowerShell
 
-检查任务栏状态、登录项及目录。当前程序已经是 1.3.1 时只验收。仅在一个标准配对目录存在时运行升级。脚本使用校验过的文件比较版本，避免把 1.3 当成 1.3.1。
+检查任务栏状态、登录项及目录。当前程序已经是 1.3.2 时只验收。仅在一个标准配对目录存在时运行升级。脚本使用校验过的文件比较版本，避免把 1.3 当成 1.3.2。
 
 ```powershell
 $ErrorActionPreference = 'Stop'
 if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Use x64 PowerShell on Windows x64' }
-$root = 'https://github.com/unefoiss/DualMic/releases/download/v1.3.1'
-$name = 'DualMic-1.3.1-Windows-x64'
+$root = 'https://github.com/unefoiss/DualMic/releases/download/v1.3.2'
+$name = 'DualMic-1.3.2-Windows-x64'
 $stage = Join-Path $env:TEMP ('DualMic-' + [guid]::NewGuid())
 New-Item -ItemType Directory $stage | Out-Null
 Set-Location $stage
@@ -75,8 +75,8 @@ test -d /Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver
 if [[ ! -x "$base/1.3/ShuangMai13" ]]; then
   stage="$(mktemp -d)"
   cd "$stage"
-  root=https://github.com/unefoiss/DualMic/releases/download/v1.3.1
-  name=DualMic-1.3-Mac-arm64
+  root=https://github.com/unefoiss/DualMic/releases/download/v1.3.2
+  name=DualMic-1.3.1-Mac-arm64
   curl -fsSL "$root/SHA256SUMS.txt" -o SHA256SUMS.txt
   curl -fsSL "$root/$name.zip" -o "$name.zip"
   awk -v n="$name.zip" '$2==n {print}' SHA256SUMS.txt > mac.sha256
@@ -99,6 +99,6 @@ cat "$base/status13.txt"
 ## 验收 / Acceptance
 
 1. Mac 应用选择 BlackHole 2ch 为输入，保留原扬声器。关闭系统「声音 → 输入」页面。Select BlackHole 2ch only for input. Close the input meter.
-2. 观察 Windows 的 status13.txt 和 Mac 上的同名文件。空闲时无持续采集。Ask the user to start dictation, speak a short phrase, stop and repeat. Verify idle → streaming → released. Opening the Mac input meter itself can trigger audio.
+2. 观察 Windows 的 status13.txt 和 Mac 上的同名文件。Mac 待机只表示没有传音。查看 Windows 托盘的实体麦、本地、Mac 三行，区分本机收音和网络传输。An idle network link does not guarantee an idle microphone.Ask the user to start dictation, speak a short phrase, stop and repeat. Verify idle → streaming → released. Opening the Mac input meter itself can trigger audio.
 3. 若常开，用 probe.command 查看输入进程数量。最后一个读者退出才释放。界面静音未必释放设备。Wait for the last reader to close. Frame length and receipt time do not measure end-to-end latency.
 4. 仅报告版本、是否自启、连接状态、开关验证和未测项目。不得把连接成功当成听写验证。Report untested steps explicitly. For a failed upgrade, use the matching rollback script. Do not silently revert to continuous capture.
